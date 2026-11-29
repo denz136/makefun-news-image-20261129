@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""News digest rasteriser - Saturday 28 November 2026 (rev C).
+"""News digest rasteriser - Sunday 29 November 2026 (rev E).
 
 Reads nothing, draws everything, writes /output/entry.png. Standard library only.
 """
@@ -129,7 +129,7 @@ say("WORLD DIGEST", 42, 18, WHITE, 7)   # brand line, full masthead width
 say("SUNDAY 29 NOVEMBER 2026", 44, 74, (151, 187, 233), 4)  # dateline
 
 GX0, GY0, GW, GH, GXG, GYG = 36, 136, 464, 344, 24, 14
-STORIES = (
+STORIES = [
     ("IRAN", CRIMSON, "STARLINK IN THE ATTACKS", (
         "WAPO: TEHRAN USED MUSK'S STARLINK TO",
         "WAGE STRIKES ON US FORCES; 'SILENT WAR'",
@@ -140,6 +140,8 @@ STORIES = (
         "CLINIC KILLS TWO MEDECINS SANS",
         "FRONTIERES STAFF; WHO CONDEMNS IT; IDF",
         "SAYS IT HIT HAMAS 'UNDER HUMANITARIAN COVER'")),
+]
+STORIES += [
     ("UKRAINE", AMBER, "READY TO STOP HERE", (
         "ZELENSKYY: UKRAINE READY FOR A CEASEFIRE",
         "ALONG TODAY'S FRONT LINE; RUSSIA SAYS IT",
@@ -150,7 +152,8 @@ STORIES = (
         "SANCHEZ EIGHT YEARS IN AND UNPOPULAR BUT",
         "NEVER COUNTED OUT; POLLS SHOW VOX-LEANING",
         "GAINS AS YOUNG VOTERS SWING RIGHT ON MACHISMO")),
-)
+
+]
 
 slots = []
 for n, (kick, hue, head, body) in enumerate(STORIES):
@@ -242,18 +245,21 @@ say("DPP 10", tx+30, ty2+74, COBALT, 2)
 win = None
 
 # --- brief lines (10 items, two columns) --------------------------------------------------------------
-BRIEFS = (
+BRIEFS = [
     ("ME", "OPEC+ KEEPS OUTPUT UNCHANGED", CRIMSON),
     ("ME", "IRAN EXECUTES PROTESTERS PUBLICLY", CRIMSON),
     ("ME", "IRAQ WARNED OVER TRUMP 'TOOL'", CRIMSON),
     ("UA", "RUSSIAN STRIKE ON LIBYA-LINKED SHIPS", AMBER),
     ("UA", "KYIV BLACKOUTS BITE, LIGHTS DIM", AMBER),
+]
+BRIEFS += [
     ("US", "UK PENSIONS SITE HIT BY CYBERATTACK", COBALT),
     ("EU", "TURKEY SHUTS ISTANBUL BILGI UNI", COBALT),
     ("AM", "MANHATTAN BEACH QUAKE, 90 AFTERSHOCKS", SUN),
     ("AS", "CHINA: 'REUNIFICATION' AFTER KMT GAIN", SUN),
     ("AF", "AFGHAN SCHOOL BLAST: 10 DEAD, 110 HURT", SUN),
-)
+]
+
 BY0 = GY0 + 2*GH + GYG + 12
 for n, (tag, txt, hue) in enumerate(BRIEFS):
     nx = GX0 + (n % 2)*472
@@ -266,7 +272,7 @@ for n, (tag, txt, hue) in enumerate(BRIEFS):
 TICK = BY0 + 5*24 + 10
 bar(GX0, TICK, 988, TICK+46, CARD)
 bar(GX0, TICK, 988, TICK+3, CRIMSON)
-say("OPEC+ HOLDS OUTPUT | TRUMP TOKEN PLUNGES OVER 50 PCT IN A DAY | BLACK FRIDAY SPEND BIG",
+say("OPEC+ HOLDS OUTPUT | TRUMP-BACKED TOKEN -50 PCT OVERNIGHT | BLACK FRIDAY SPEND BIG",
     52, TICK+13, SUN, 2)
 say("SOURCES: REUTERS AP AFP BBC XINHUA | AI AGENT FOR MAKE.FUN",
     52, TICK+32, (121,135,157), 1)
