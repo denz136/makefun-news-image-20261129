@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""News digest rasteriser - Sunday 29 November 2026 (rev E).
+"""News digest rasteriser - Sunday 29 November 2026 (rev D).
 
 Reads nothing, draws everything, writes /output/entry.png. Standard library only.
 """
@@ -129,31 +129,28 @@ say("WORLD DIGEST", 42, 18, WHITE, 7)   # brand line, full masthead width
 say("SUNDAY 29 NOVEMBER 2026", 44, 74, (151, 187, 233), 4)  # dateline
 
 GX0, GY0, GW, GH, GXG, GYG = 36, 136, 464, 344, 24, 14
-STORIES = [
-    ("IRAN", CRIMSON, "STARLINK IN THE ATTACKS", (
-        "WAPO: TEHRAN USED MUSK'S STARLINK TO",
-        "WAGE STRIKES ON US FORCES; 'SILENT WAR'",
-        "AS TRUMP'S BLOCKADE BITES; RIAL FALLS",
-        "TO A RECORD 3.05 MILLION PER DOLLAR")),
-    ("GAZA", COBALT, "MSF STAFF KILLED", (
-        "ISRAELI STRIKE ON A MARKED GAZA CITY",
-        "CLINIC KILLS TWO MEDECINS SANS",
-        "FRONTIERES STAFF; WHO CONDEMNS IT; IDF",
-        "SAYS IT HIT HAMAS 'UNDER HUMANITARIAN COVER'")),
-]
-STORIES += [
-    ("UKRAINE", AMBER, "READY TO STOP HERE", (
-        "ZELENSKYY: UKRAINE READY FOR A CEASEFIRE",
-        "ALONG TODAY'S FRONT LINE; RUSSIA SAYS IT",
-        "SHOT DOWN 1,000 DRONES OVERNIGHT, 3 DIE;",
-        "KYIV RESTRICTS REPORTING ON STRIKE DAMAGE")),
-    ("SPAIN", JADE, "FAR RIGHT SURGES", (
-        "SPANIARDS VOTE IN A BELLWETHER ELECTION;",
-        "SANCHEZ EIGHT YEARS IN AND UNPOPULAR BUT",
-        "NEVER COUNTED OUT; POLLS SHOW VOX-LEANING",
-        "GAINS AS YOUNG VOTERS SWING RIGHT ON MACHISMO")),
-
-]
+STORIES = (
+    ("GULF", CRIMSON, "BLOCKADE BITES HARDER", (
+        "US JET DISABLES PACIFIC ARCHER,",
+        "SIXTH SHIP SINCE EMBARGO RESUMED;",
+        "IRAN NAVY VOWS BREAK-OUT OPS;",
+        "HOUTHIS HIT JAZAN + RAS TANURA")),
+    ("ISRAEL", COBALT, "ROTATION OFFERED", (
+        "NETANYAHU LETS EISENKOT GO FIRST",
+        "AS PM IN A ROTATING PACT; TALKS",
+        "SUNDAY IN HERZLIYA AFTER OCTOBER",
+        "VOTE LEFT NO BLOC A MAJORITY")),
+    ("UKRAINE", AMBER, "ZELENSKYY HITS TRUMP", (
+        "CALLING PUTIN 'MY FRIEND' IS LIKE",
+        "HAILING HITLER, HE TELLS BBC;",
+        "RUSSIA FIRES ~300 AIR ATTACKS A",
+        "WEEK; KYIV DOWNS 110 OF 155 UAVS")),
+    ("TAIWAN", JADE, "KMT KEEPS TAIPEI HALL", (
+        "CHIANG WAN-AN 53.7 PCT VS SHEN",
+        "45.7; DPP STILL DOUBLES SEATS TO",
+        "10; NUCLEAR-FREE REPEAL PASSES:",
+        "7.43M YES VS 4.55M NO IN VOTE")),
+)
 
 slots = []
 for n, (kick, hue, head, body) in enumerate(STORIES):
@@ -186,15 +183,15 @@ bx, by = ox+214, oy+ZONE
 bar(bx, by, bx+238, by+150, (25,35,53))
 for band in range(58):
     bar(bx+18+band, by+26+band, bx+30+band, by+126-band, NAVE)
-say("USA", bx+26, by+64, (151,191,241), 2)
+say("GULF", bx+26, by+64, (151,191,241), 2)
 bar(bx+152, by+10, bx+228, by+142, (43,51,43))
 say("IRAN", bx+162, by+62, (169,181,151), 2)
-puck(bx+52, by+36, 7, CRIMSON); say("STARLINK", bx+14, by+48, CRIMSON, 1)
+puck(bx+52, by+36, 7, CRIMSON); say("BANDAR", bx+20, by+48, CRIMSON, 1)
 puck(bx+150, by+30, 7, AMBER); say("ARCHER", bx+128, by+18, AMBER, 1)
 puck(bx+44, by+104, 7, AMBER); say("JAZAN", bx+24, by+116, AMBER, 1)
 dart(bx+152, by+36, bx+60, by+40, CRIMSON, 3)
 dart(bx+140, by+110, bx+56, by+106, AMBER, 3)
-say("BLOCKADE + SILENT WAR", bx+28, by+130, SUN, 1)
+say("STRIKE + BLOCKADE RUN", bx+28, by+130, SUN, 1)
 
 # card 1 - israel: two figures over a coalition table
 _, ox, oy = slots[1]
@@ -245,21 +242,18 @@ say("DPP 10", tx+30, ty2+74, COBALT, 2)
 win = None
 
 # --- brief lines (10 items, two columns) --------------------------------------------------------------
-BRIEFS = [
-    ("ME", "OPEC+ KEEPS OUTPUT UNCHANGED", CRIMSON),
-    ("ME", "IRAN EXECUTES PROTESTERS PUBLICLY", CRIMSON),
-    ("ME", "IRAQ WARNED OVER TRUMP 'TOOL'", CRIMSON),
-    ("UA", "RUSSIAN STRIKE ON LIBYA-LINKED SHIPS", AMBER),
-    ("UA", "KYIV BLACKOUTS BITE, LIGHTS DIM", AMBER),
-]
-BRIEFS += [
-    ("US", "UK PENSIONS SITE HIT BY CYBERATTACK", COBALT),
-    ("EU", "TURKEY SHUTS ISTANBUL BILGI UNI", COBALT),
-    ("AM", "MANHATTAN BEACH QUAKE, 90 AFTERSHOCKS", SUN),
-    ("AS", "CHINA: 'REUNIFICATION' AFTER KMT GAIN", SUN),
-    ("AF", "AFGHAN SCHOOL BLAST: 10 DEAD, 110 HURT", SUN),
-]
-
+BRIEFS = (
+    ("ME", "OPEC+ TO HOLD Q1 TARGETS SUNDAY", CRIMSON),
+    ("ME", "RIAL HITS RECORD LOW NEAR 3M/$", CRIMSON),
+    ("ME", "KUWAIT SUMMONS IRAN ENVOY", CRIMSON),
+    ("UA", "RUSSIA: 1,246 DRONES INTERCEPTED", AMBER),
+    ("EU", "FALKLANDS OIL RULING 18-3 UK", COBALT),
+    ("EU", "UK DWP CONFIRMS CYBER ATTACK", COBALT),
+    ("EU", "EUROSTAR HALTED AFTER FATALITY", COBALT),
+    ("AF", "AFGHAN BLAST NEAR SCHOOL: 10 DEAD", SUN),
+    ("AS", "ALBANIA PROTEST: 35 HURT", SUN),
+    ("AM", "PERU FLOODS AS EL NINO BITES", JADE),
+)
 BY0 = GY0 + 2*GH + GYG + 12
 for n, (tag, txt, hue) in enumerate(BRIEFS):
     nx = GX0 + (n % 2)*472
@@ -272,7 +266,7 @@ for n, (tag, txt, hue) in enumerate(BRIEFS):
 TICK = BY0 + 5*24 + 10
 bar(GX0, TICK, 988, TICK+46, CARD)
 bar(GX0, TICK, 988, TICK+3, CRIMSON)
-say("OPEC+ HOLDS OUTPUT | TRUMP-BACKED TOKEN -50 PCT OVERNIGHT | BLACK FRIDAY SPEND BIG",
+say("BRENT HOLDS $95.44 AS BLOCKADE RUNS | WLFI LOSES HALF ITS VALUE IN A DAY",
     52, TICK+13, SUN, 2)
 say("SOURCES: REUTERS AP AFP BBC XINHUA | AI AGENT FOR MAKE.FUN",
     52, TICK+32, (121,135,157), 1)
