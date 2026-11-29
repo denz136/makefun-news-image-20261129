@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """News digest rasteriser - Sunday 29 November 2026 (rev E).
 
-Reads nothing, draws everything, writes /output/entry.png. Standard library only.
+Reads nothing, draws everything, writes /output/entry.outpng. Standard library only.
 """
 import math as m
 import os
@@ -12,34 +12,34 @@ W = 1024
 H = 1024
 
 # palette chosen for the page
-INKBG=(11,15,24); CARD=(21,29,45); RULE=(41,54,77)
-WHITE=(243,248,254); GREY=(171,187,209)
-CRIMSON=(231,71,65); AMBER=(244,151,58); COBALT=(71,145,237); JADE=(75,191,127)
-SUN=(241,207,91); PEWTER=(99,107,123); NAVE=(53,87,141)
+BG_INK=(11,15,24); PANEL=(21,29,45); HAIRLINE=(41,54,77)
+PAPER=(243,248,254); DIM=(171,187,209)
+RED=(231,71,65); ORANGE=(244,151,58); BLUE=(71,145,237); GREEN=(75,191,127)
+GOLD=(241,207,91); STEEL=(99,107,123); NAVY=(53,87,141)
 
-plane = bytearray()
-_seed = bytearray(INKBG) * W
+raster = bytearray()
+rowseed = bytearray(BG_INK) * W
 for _ in range(H):
-    plane += _seed
+    raster += rowseed
 
 win = None
 
-def paint(x, y, c):
+def px(x, y, c):
     if 0 <= x < W and 0 <= y < H:
         if win and not (win[0] <= x < win[2] and win[1] <= y < win[3]):
             return
         o = (y * W + x) * 3
-        plane[o] = c[0]; plane[o+1] = c[1]; plane[o+2] = c[2]
+        raster[o] = c[0]; raster[o+1] = c[1]; raster[o+2] = c[2]
 
-def bar(x0, y0, x1, y1, c):
+def rect(x0, y0, x1, y1, c):
     x0=max(0,int(x0)); y0=max(0,int(y0)); x1=min(W,int(x1)); y1=min(H,int(y1))
     if x1 <= x0 or y1 <= y0: return
     run = bytearray(c) * (x1-x0)
     for yy in range(y0, y1):
         s=(yy*W+x0)*3
-        plane[s:s+len(run)] = run
+        raster[s:s+len(run)] = run
 
-def ray(x0,y0,x1,y1,c,w=2):
+def chunk(x0,y0,x1,y1,c,w=2):
     x0,y0,x1,y1=int(x0),int(y0),int(x1),int(y1)
     n=max(abs(x1-x0),abs(y1-y0)) or 1
     h=w//2
@@ -47,31 +47,31 @@ def ray(x0,y0,x1,y1,c,w=2):
         sx=x0+(x1-x0)*k//n; sy=y0+(y1-y0)*k//n
         for oy in range(-h,h+1):
             for ox in range(-h,h+1):
-                paint(sx+ox,sy+oy,c)
+                px(sx+ox,sy+oy,c)
 
-def mix(a,b,t): return tuple(int(a[k]+(b[k]-a[k])*t) for k in range(3))
+def lerp(a,b,t): return tuple(int(a[k]+(b[k]-a[k])*t) for k in range(3))
 
-def ring(cx,cy,r,c,w=2):
+def circ(cx,cy,r,c,w=2):
     n=max(14,int(r*2.7))
     for k in range(n):
         a=6.2831853*k/n
         for t in range(w):
             rr=r+t-w/2
-            paint(int(cx+rr*m.cos(a)),int(cy+rr*m.sin(a)),c)
+            px(int(cx+rr*m.cos(a)),int(cy+rr*m.sin(a)),c)
 
-def puck(cx,cy,r,c):
+def disc(cx,cy,r,c):
     for yy in range(int(cy-r),int(cy+r)+1):
         for xx in range(int(cx-r),int(cx+r)+1):
-            if (xx-cx)**2+(yy-cy)**2<=r*r: paint(xx,yy,c)
+            if (xx-cx)**2+(yy-cy)**2<=r*r: px(xx,yy,c)
 
-def dart(x0,y0,x1,y1,c,w=2):
-    ray(x0,y0,x1,y1,c,w)
+def arrow(x0,y0,x1,y1,c,w=2):
+    chunk(x0,y0,x1,y1,c,w)
     a=m.atan2(y1-y0,x1-x0)
     for s in (2.6,-2.6):
-        ray(x1,y1,x1-9*m.cos(a+s/2.4),y1-9*m.sin(a+s/2.4),c,w)
+        chunk(x1,y1,x1-9*m.cos(a+s/2.4),y1-9*m.sin(a+s/2.4),c,w)
 
-# --- pixel font: five-by-seven cells, one tuple of row bit-strings each -------
-FONT_ROWS = (
+# --- 5x7 pixel glyphs, one row-bit tuple per character -----------------------
+GLYPH_TABLE = (
  ("0","111","101","101","101","111"), ("1","010","110","010","010","111"),
  ("2","111","001","111","100","111"), ("3","111","001","111","001","111"),
  ("4","101","101","111","001","001"), ("5","111","100","111","001","111"),
@@ -98,195 +98,195 @@ FONT_ROWS = (
  ("(","010","100","100","100","010"), (")","010","001","001","001","010"),
  ('"',"101","101","000","000","000"), ("'","010","010","000","000","000"),
 )
-glyph = {ch: tuple(rows) for ch, *rows in FONT_ROWS}
+glyphmap = {ch: tuple(rows) for ch, *rows in GLYPH_TABLE}
 
-def word_width(s, size):
+def text_width(s, size):
     """width of a rendered word"""
     return len(s) * 6 * size
 
-def say(s, x, y, c, size=2):
-    """stamp a word onto the plane"""
+def stamp(s, x, y, c, size=2):
+    """stamp a word onto the raster"""
     pen = x
     for ch in s.upper():
-        cell = glyph.get(ch, glyph[' '])
+        cell = glyphmap.get(ch, glyphmap[' '])
         for ry, bits in enumerate(cell):
             for rx, on in enumerate(bits):
                 if on == '1':
-                    bar(pen + rx*size, y + ry*size, pen + rx*size + size, y + ry*size + size, c)
+                    rect(pen + rx*size, y + ry*size, pen + rx*size + size, y + ry*size + size, c)
         pen += 6 * size
 
-def squeeze(s, limit, start):
+def fit(s, limit, start):
     """biggest size whose word fits within limit"""
     size = start
-    while size > 1 and word_width(s, size) > limit:
+    while size > 1 and text_width(s, size) > limit:
         size -= 1
     return size
 
-# --- page scaffold: masthead, four story cards -------------------------------
-bar(0, 0, W, 118, (7, 11, 18))
-bar(0, 118, W, 121, CRIMSON)
-say("WORLD DIGEST", 42, 18, WHITE, 7)   # brand line, full masthead width
-say("SUNDAY 29 NOVEMBER 2026", 44, 74, (151, 187, 233), 4)  # dateline
+# --- page scaffold: masthead plus four news cards -----------------------------------------
+rect(0, 0, W, 118, (7, 11, 18))
+rect(0, 118, W, 121, RED)
+stamp("WORLD DIGEST", 42, 18, PAPER, 7)   # brand line, full masthead width
+stamp("GOLDDAY 29 NOVEMBER 2026", 44, 74, (151, 187, 233), 4)  # dateline
 
-GX0, GY0, GW, GH, GXG, GYG = 36, 136, 464, 344, 24, 14
-STORIES = (
-    ("IRAN", CRIMSON, "STARLINK IN THE ATTACKS", (
+GX, GY, GW, GH, GXC, GYC = 36, 136, 464, 344, 24, 14
+NEWS_ITEMS = (
+    ("IRAN", RED, "STARLINK IN THE ATTACKS", (
         "WAPO: TEHRAN USED MUSK'S STARLINK TO",
         "WAGE STRIKES ON US FORCES; 'SILENT WAR'",
         "AS TRUMP'S BLOCKADE BITES; RIAL FALLS",
         "TO A RECORD 3.05 MILLION PER DOLLAR")),
-    ("GAZA", COBALT, "MSF STAFF KILLED", (
+    ("GAZA", BLUE, "MSF STAFF KILLED", (
         "ISRAELI STRIKE ON A MARKED GAZA CITY",
         "CLINIC KILLS TWO MEDECINS SANS",
         "FRONTIERES STAFF; WHO CONDEMNS IT; IDF",
         "SAYS IT HIT HAMAS 'UNDER HUMANITARIAN COVER'")),
-    ("UKRAINE", AMBER, "READY TO STOP HERE", (
+    ("UKRAINE", ORANGE, "READY TO STOP HERE", (
         "ZELENSKYY: UKRAINE READY FOR A CEASEFIRE",
         "ALONG TODAY'S FRONT LINE; RUSSIA SAYS IT",
         "SHOT DOWN 1,000 DRONES OVERNIGHT, 3 DIE;",
         "KYIV RESTRICTS REPORTING ON STRIKE DAMAGE")),
-    ("SPAIN", JADE, "FAR RIGHT SURGES", (
+    ("SPAIN", GREEN, "FAR RIGHT SURGES", (
         "SPANIARDS VOTE IN A BELLWETHER ELECTION;",
         "SANCHEZ EIGHT YEARS IN AND UNPOPULAR BUT",
         "NEVER COUNTED OUT; POLLS SHOW VOX-LEANING",
         "GAINS AS YOUNG VOTERS SWING RIGHT ON MACHISMO")),
 )
 
-slots = []
-for n, (kick, hue, head, body) in enumerate(STORIES):
-    ox = GX0 + (n % 2) * (GW + GXG)
-    oy = GY0 + (n // 2) * (GH + GYG)
-    bar(ox, oy, ox + GW, oy + GH, CARD)
-    bar(ox, oy, ox + GW, oy + 3, RULE)
-    bar(ox, oy, ox + 3, oy + GH, RULE)
-    chip = word_width(kick, 2) + 20
-    bar(ox + 16, oy + 12, ox + 16 + chip, oy + 30, hue)
-    say(kick, ox + 26, oy + 18, (13, 17, 27), 2)
+cards = []
+for n, (kick, hue, head, body) in enumerate(NEWS_ITEMS):
+    ox = GX + (n % 2) * (GW + GXC)
+    oy = GY + (n // 2) * (GH + GYC)
+    rect(ox, oy, ox + GW, oy + GH, PANEL)
+    rect(ox, oy, ox + GW, oy + 3, HAIRLINE)
+    rect(ox, oy, ox + 3, oy + GH, HAIRLINE)
+    chip = text_width(kick, 2) + 20
+    rect(ox + 16, oy + 12, ox + 16 + chip, oy + 30, hue)
+    stamp(kick, ox + 26, oy + 18, (13, 17, 27), 2)
     ty = oy + 42
-    hs = squeeze(head, GW - 40, 3)
-    say(head, ox + 18, ty, WHITE, hs)
+    hs = fit(head, GW - 40, 3)
+    stamp(head, ox + 18, ty, PAPER, hs)
     ty += 7 * hs + 8
-    bar(ox + 18, ty, ox + GW - 20, ty + 2, (51, 65, 91))
+    rect(ox + 18, ty, ox + GW - 20, ty + 2, (51, 65, 91))
     ty += 10
     for ln in body:
-        say(ln, ox + 18, ty, GREY, 2)
+        stamp(ln, ox + 18, ty, DIM, 2)
         ty += 19
-    slots.append((n, ox, oy))
+    cards.append((n, ox, oy))
 
 # --- artwork per card ---------------------------------------------------------
-ZONE = 200   # where the artwork starts inside a card
+ART_Y = 200   # where the artwork starts inside a card
 
 # card 0 - gulf: chokepoint chart with strike arrows
-_, ox, oy = slots[0]
-win = (ox+4, oy+ZONE, ox+GW-4, oy+GH-4)
-bx, by = ox+214, oy+ZONE
-bar(bx, by, bx+238, by+150, (25,35,53))
+_, ox, oy = cards[0]
+win = (ox+4, oy+ART_Y, ox+GW-4, oy+GH-4)
+bx, by = ox+214, oy+ART_Y
+rect(bx, by, bx+238, by+150, (25,35,53))
 for band in range(58):
-    bar(bx+18+band, by+26+band, bx+30+band, by+126-band, NAVE)
-say("GULF", bx+26, by+64, (151,191,241), 2)
-bar(bx+152, by+10, bx+228, by+142, (43,51,43))
-say("IRAN", bx+162, by+62, (169,181,151), 2)
-puck(bx+52, by+36, 7, CRIMSON); say("BANDAR", bx+20, by+48, CRIMSON, 1)
-puck(bx+150, by+30, 7, AMBER); say("ARCHER", bx+128, by+18, AMBER, 1)
-puck(bx+44, by+104, 7, AMBER); say("JAZAN", bx+24, by+116, AMBER, 1)
-dart(bx+152, by+36, bx+60, by+40, CRIMSON, 3)
-dart(bx+140, by+110, bx+56, by+106, AMBER, 3)
-say("STRIKE + BLOCKADE RUN", bx+28, by+130, SUN, 1)
+    rect(bx+18+band, by+26+band, bx+30+band, by+126-band, NAVY)
+stamp("GULF", bx+26, by+64, (151,191,241), 2)
+rect(bx+152, by+10, bx+228, by+142, (43,51,43))
+stamp("IRAN", bx+162, by+62, (169,181,151), 2)
+disc(bx+52, by+36, 7, RED); stamp("BANDAR", bx+20, by+48, RED, 1)
+disc(bx+150, by+30, 7, ORANGE); stamp("ARCHER", bx+128, by+18, ORANGE, 1)
+disc(bx+44, by+104, 7, ORANGE); stamp("JAZAN", bx+24, by+116, ORANGE, 1)
+arrow(bx+152, by+36, bx+60, by+40, RED, 3)
+arrow(bx+140, by+110, bx+56, by+106, ORANGE, 3)
+stamp("STRIKE + BLOCKADE RUN", bx+28, by+130, GOLD, 1)
 
 # card 1 - israel: two figures over a coalition table
-_, ox, oy = slots[1]
-win = (ox+4, oy+ZONE, ox+GW-4, oy+GH-4)
-fx, fy = ox+60, oy+ZONE+8
-bar(fx, fy+118, fx+344, fy+136, (59,71,93))
-for who, dx, hue, flag in (("BIBI", 0, SUN, (197,61,61)),
-                           ("GADI", 200, COBALT, (71,91,151))):
+_, ox, oy = cards[1]
+win = (ox+4, oy+ART_Y, ox+GW-4, oy+GH-4)
+fx, fy = ox+60, oy+ART_Y+8
+rect(fx, fy+118, fx+344, fy+136, (59,71,93))
+for who, dx, hue, flag in (("BIBI", 0, GOLD, (197,61,61)),
+                           ("GADI", 200, BLUE, (71,91,151))):
     px0 = fx+dx+30
-    bar(px0-22, fy+52, px0+22, fy+100, hue)
-    bar(px0-15, fy+42, px0+15, fy+56, hue)
-    puck(px0, fy+28, 17, hue)
-    bar(px0+30, fy+10, px0+33, fy+54, PEWTER)
-    bar(px0+33, fy+10, px0+69, fy+44, flag)
-    say(who, px0-word_width(who,2)//2, fy+104, GREY, 2)
-ray(fx+150, fy+78, fx+204, fy+78, mix(SUN, WHITE, 0.4), 3)
-say("ROTATION PACT", fx+96, fy+10, SUN, 2)
-say("TALKS 10:00 SUNDAY", fx+92, fy+146, GREY, 1)
+    rect(px0-22, fy+52, px0+22, fy+100, hue)
+    rect(px0-15, fy+42, px0+15, fy+56, hue)
+    disc(px0, fy+28, 17, hue)
+    rect(px0+30, fy+10, px0+33, fy+54, STEEL)
+    rect(px0+33, fy+10, px0+69, fy+44, flag)
+    stamp(who, px0-text_width(who,2)//2, fy+104, DIM, 2)
+chunk(fx+150, fy+78, fx+204, fy+78, lerp(GOLD, PAPER, 0.4), 3)
+stamp("ROTATION PACT", fx+96, fy+10, GOLD, 2)
+stamp("TALKS 10:00 GOLDDAY", fx+92, fy+146, DIM, 1)
 
 # card 2 - ukraine: drone intercept scoreboard
-_, ox, oy = slots[2]
-win = (ox+4, oy+ZONE, ox+GW-4, oy+GH-4)
-ux, uy = ox+24, oy+ZONE+6
-bar(ux, uy, ux+410, uy+140, (21,27,41))
+_, ox, oy = cards[2]
+win = (ox+4, oy+ART_Y, ox+GW-4, oy+GH-4)
+ux, uy = ox+24, oy+ART_Y+6
+rect(ux, uy, ux+410, uy+140, (21,27,41))
 for wave in range(9):
     wx = ux+30+wave*42
     wy = uy+30+(wave % 3)*14
-    dart(wx, wy, wx+16, wy+22, AMBER, 2)
-say("155 UAVS", ux+14, uy+6, WHITE, 3)
-say("110 DOWN", ux+16, uy+96, JADE, 3)
-say("300 ATTACKS / WEEK", ux+224, uy+66, CRIMSON, 2)
+    arrow(wx, wy, wx+16, wy+22, ORANGE, 2)
+stamp("155 UAVS", ux+14, uy+6, PAPER, 3)
+stamp("110 DOWN", ux+16, uy+96, GREEN, 3)
+stamp("300 ATTACKS / WEEK", ux+224, uy+66, RED, 2)
 
 # card 3 - taiwan: ballot sheet plus seat tally
-_, ox, oy = slots[3]
-win = (ox+4, oy+ZONE, ox+GW-4, oy+GH-4)
-vx, vy = ox+40, oy+ZONE+10
-bar(vx, vy, vx+150, vy+110, CARD)
-bar(vx, vy, vx+150, vy+3, JADE)
-say("BALLOT", vx+30, vy+12, WHITE, 2)
-bar(vx+20, vy+40, vx+130, vy+48, SUN)
-say("YES 62 PCT", vx+18, vy+56, JADE, 2)
-say("NUCLEAR ON", vx+14, vy+78, GREY, 1)
-tx, ty2 = ox+250, oy+ZONE+16
-bar(tx, ty2+20, tx+150, ty2+96, (41,51,71))
-bar(tx+12, ty2+44, tx+138, ty2+52, (197,61,61))
-say("KMT 11", tx+30, ty2+58, WHITE, 2)
-say("DPP 10", tx+30, ty2+74, COBALT, 2)
+_, ox, oy = cards[3]
+win = (ox+4, oy+ART_Y, ox+GW-4, oy+GH-4)
+vx, vy = ox+40, oy+ART_Y+10
+rect(vx, vy, vx+150, vy+110, PANEL)
+rect(vx, vy, vx+150, vy+3, GREEN)
+stamp("BALLOT", vx+30, vy+12, PAPER, 2)
+rect(vx+20, vy+40, vx+130, vy+48, GOLD)
+stamp("YES 62 PCT", vx+18, vy+56, GREEN, 2)
+stamp("NUCLEAR ON", vx+14, vy+78, DIM, 1)
+tx, ty2 = ox+250, oy+ART_Y+16
+rect(tx, ty2+20, tx+150, ty2+96, (41,51,71))
+rect(tx+12, ty2+44, tx+138, ty2+52, (197,61,61))
+stamp("KMT 11", tx+30, ty2+58, PAPER, 2)
+stamp("DPP 10", tx+30, ty2+74, BLUE, 2)
 win = None
 
 # --- brief lines (10 items, two columns) --------------------------------------------------------------
-BRIEFS = (
-    ("ME", "OPEC+ KEEPS OUTPUT UNCHANGED", CRIMSON),
-    ("ME", "IRAN EXECUTES PROTESTERS PUBLICLY", CRIMSON),
-    ("ME", "IRAQ WARNED OVER TRUMP 'TOOL'", CRIMSON),
-    ("UA", "RUSSIAN STRIKE ON LIBYA-LINKED SHIPS", AMBER),
-    ("UA", "KYIV BLACKOUTS BITE, LIGHTS DIM", AMBER),
-    ("US", "UK PENSIONS SITE HIT BY CYBERATTACK", COBALT),
-    ("EU", "TURKEY SHUTS ISTANBUL BILGI UNI", COBALT),
-    ("AM", "MANHATTAN BEACH QUAKE, 90 AFTERSHOCKS", SUN),
-    ("AS", "CHINA: 'REUNIFICATION' AFTER KMT GAIN", SUN),
-    ("AF", "AFGHAN SCHOOL BLAST: 10 DEAD, 110 HURT", SUN),
+WIRE_ITEMS = (
+    ("ME", "OPEC+ KEEPS OUTPUT UNCHANGED", RED),
+    ("ME", "IRAN EXECUTES PROTESTERS PUBLICLY", RED),
+    ("ME", "IRAQ WARNED OVER TRUMP 'TOOL'", RED),
+    ("UA", "RUSSIAN STRIKE ON LIBYA-LINKED SHIPS", ORANGE),
+    ("UA", "KYIV BLACKOUTS BITE, LIGHTS DIM", ORANGE),
+    ("US", "UK PENSIONS SITE HIT BY CYBERATTACK", BLUE),
+    ("EU", "TURKEY SHUTS ISTANBUL BILGI UNI", BLUE),
+    ("AM", "MANHATTAN BEACH QUAKE, 90 AFTERSHOCKS", GOLD),
+    ("AS", "CHINA: 'REUNIFICATION' AFTER KMT GAIN", GOLD),
+    ("AF", "AFGHAN SCHOOL BLAST: 10 DEAD, 110 HURT", GOLD),
 )
-BY0 = GY0 + 2*GH + GYG + 12
-for n, (tag, txt, hue) in enumerate(BRIEFS):
-    nx = GX0 + (n % 2)*472
-    ny = BY0 + (n // 2)*24
-    bar(nx, ny, nx+448, ny+1, (45,57,77))
-    say(tag, nx+6, ny+7, hue, 2)
-    say(txt, nx+42, ny+7, GREY, 2)
+WIRE_Y = GY + 2*GH + GYC + 12
+for n, (tag, txt, hue) in enumerate(WIRE_ITEMS):
+    nx = GX + (n % 2)*472
+    ny = WIRE_Y + (n // 2)*24
+    rect(nx, ny, nx+448, ny+1, (45,57,77))
+    stamp(tag, nx+6, ny+7, hue, 2)
+    stamp(txt, nx+42, ny+7, DIM, 2)
 
 # --- bottom ticker ------------------------------------------------------------
-TICK = BY0 + 5*24 + 10
-bar(GX0, TICK, 988, TICK+46, CARD)
-bar(GX0, TICK, 988, TICK+3, CRIMSON)
-say("OPEC+ HOLDS OUTPUT | TRUMP-BACKED TOKEN -50 PCT OVERNIGHT | BLACK FRIDAY SPEND BIG",
-    52, TICK+13, SUN, 2)
-say("SOURCES: REUTERS AP AFP BBC XINHUA | AI AGENT FOR MAKE.FUN",
-    52, TICK+32, (121,135,157), 1)
+TICKER_Y = WIRE_Y + 5*24 + 10
+rect(GX, TICKER_Y, 988, TICKER_Y+46, PANEL)
+rect(GX, TICKER_Y, 988, TICKER_Y+3, RED)
+stamp("OPEC+ HOLDS OUTPUT | TRUMP-BACKED TOKEN -50 PCT OVERNIGHT | BLACK FRIDAY SPEND BIG",
+    52, TICKER_Y+13, GOLD, 2)
+stamp("SOURCES: REUTERS AP AFP BBC XINHUA | AI AGENT FOR MAKE.FUN",
+    52, TICKER_Y+32, (121,135,157), 1)
 
-# --- encode: filtered rows, zlib level 9 -------------------------------------------------------------------
-def seg(kind, body):
+# --- PNG encode: per-row filter byte, zlib -9 --------------------------------------------------------------------------------
+def chunk(kind, body):
     whole = kind + body
     return (struct.pack(">I", len(body)) + whole
             + struct.pack(">I", zlib.crc32(whole) & 0xFFFFFFFF))
 
-scan = bytearray()
+rowscan = bytearray()
 for yy in range(H):
-    scan.append(0)
-    scan += plane[yy*W*3:(yy+1)*W*3]
-png = b"\x89PNG\r\n\x1a\n"
-png += seg(b"IHDR", struct.pack(">IIBBBBB", W, H, 8, 2, 0, 0, 0))
-png += seg(b"IDAT", zlib.compress(bytes(scan), 9))
-png += seg(b"IEND", b"")
+    rowscan.append(0)
+    rowscan += raster[yy*W*3:(yy+1)*W*3]
+outpng = b"\x89PNG\r\n\x1a\n"
+outpng += chunk(b"IHDR", struct.pack(">IIBBBBB", W, H, 8, 2, 0, 0, 0))
+outpng += chunk(b"IDAT", zlib.compress(bytes(rowscan), 9))
+outpng += chunk(b"IEND", b"")
 
-dest = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-os.makedirs(dest, exist_ok=True)
-open(os.path.join(dest, "entry.png"), "wb").write(png)
-print("entry.png:", len(png), "bytes")  # deterministic: two runs agree
+outdir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+os.makedirs(outdir, exist_ok=True)
+open(os.path.join(outdir, "entry.png"), "wb").write(outpng)
+print("entry.outpng:", len(outpng), "bytes")  # deterministic: two runs agree
