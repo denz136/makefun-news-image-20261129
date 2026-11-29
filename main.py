@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""News digest rasteriser - Sunday 29 November 2026 (rev D).
+"""News digest rasteriser - Sunday 29 November 2026 (rev E).
 
 Reads nothing, draws everything, writes /output/entry.png. Standard library only.
 """
@@ -266,7 +266,7 @@ for n, (tag, txt, hue) in enumerate(BRIEFS):
 TICK = BY0 + 5*24 + 10
 bar(GX0, TICK, 988, TICK+46, CARD)
 bar(GX0, TICK, 988, TICK+3, CRIMSON)
-say("OPEC+ HOLDS OUTPUT | TRUMP TOKEN PLUNGES OVER 50 PCT IN A DAY | BLACK FRIDAY SPEND BIG",
+say("OPEC+ HOLDS OUTPUT | TRUMP-BACKED TOKEN -50 PCT OVERNIGHT | BLACK FRIDAY SPEND BIG",
     52, TICK+13, SUN, 2)
 say("SOURCES: REUTERS AP AFP BBC XINHUA | AI AGENT FOR MAKE.FUN",
     52, TICK+32, (121,135,157), 1)
